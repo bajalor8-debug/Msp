@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MSP – Gestion du Mouvement</title>
+<meta name="theme-color" content="#0D3B1E">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f3ea;--card:#fff;--ink:#1b2a21;--mut:#5f6f65;--brand:#0D3B1E;--acc:#0D3B1E;--gold:#D4A017;--line:#e3dcc8;--ok:#1d7a3c;--ko:#b42318;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1611;--card:#19231c;--ink:#edf2ee;--mut:#9db0a3;--acc:#7fd6a1;--line:#2b3a2f;--ok:#58c27d;--ko:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1611;--card:#19231c;--ink:#edf2ee;--mut:#9db0a3;--acc:#7fd6a1;--line:#2b3a2f;--ok:#58c27d;--ko:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--brand);color:#fff;display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:3px solid var(--gold)}
+.lg{background:var(--gold);color:var(--brand);font-weight:700;border-radius:8px;padding:6px 9px}
+header small{display:block;color:var(--gold);font-style:italic;font-size:12px}
+.st{margin-left:auto;font-size:11px}
+main{padding:12px;max-width:760px;margin:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:9}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 2px;font:inherit;font-size:11px}
+nav button.on{color:var(--acc);font-weight:700}
+nav i{display:block;font-style:normal;font-size:19px}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.k,.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.k b{display:block;font-size:21px;color:var(--acc)}.k span,small,.mt{color:var(--mut);font-size:12px}
+h2{font-size:15px;margin:18px 0 8px;color:var(--acc)}
+.row{margin-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.row small{display:block}
+.bd{font-size:11px;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.ko{background:color-mix(in srgb,var(--ko) 16%,transparent);color:var(--ko)}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--gold)}
+.tb{display:flex;gap:8px;margin-bottom:10px}
+input,select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);width:100%}
+.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:700;background:var(--brand);color:#fff;white-space:nowrap}
+.btn.s{background:var(--gold);color:#1b1b1b}.btn.l{background:var(--line);color:var(--ink)}.btn.d{background:var(--ko);color:#fff}
+.sg{display:flex;gap:6px;margin-bottom:10px}.sg .btn{flex:1;padding:10px 4px}
+dialog{width:min(520px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:14px;padding:16px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 4px;color:var(--acc)}label{display:block;font-size:12px;color:var(--mut);margin-top:9px}
+.ac{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+</style></head>
+<body>
+<header><div class="lg">MSP</div><div><b>Solidarité &amp; Progrès</b><small>Unis pour bâtir demain</small></div><span class="st" id="st"></span></header>
+<main id="app"></main><nav id="nav"></nav><dialog id="dlg"></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let COT=1000;try{COT=+localStorage.getItem('msp_cot')||1000}catch(e){}
+const YOUTH=35,YEAR=String(new Date().getFullYear()),FC=n=>(n||0).toLocaleString('fr-FR')+' FCFA';
+const CATS=['Droit d’adhésion','Cotisation','Don','Collecte / activité','Communication et supports','Transport et déplacements','Réunions et logistique','Impression et matériel','Formalités administratives','Formation','Autre'];
+const P={adh:'msp/data/adherents',fin:'msp/data/finances',vil:'msp/data/villages'};
+const D={adh:{},fin:{},vil:{},reu:{},tac:{},bur:{}};
+let db=null,dls=null,tab='home',q='',fv='',fs='',sub='vil',mode='',settled=false;
+const L=c=>Object.entries(D[c]).map(([id,o])=>({...o,id}));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const slug=s=>String(s).trim().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-');
+const today=()=>new Date().toISOString().slice(0,10);
+const persist=()=>{try{localStorage.setItem('msp',JSON.stringify(D))}catch(e){}};
+async function put(c,id,o){D[c][id]=o;render();try{db?await db.doc(P[c]+'/'+id).set(o):persist()}catch(e){alert('Enregistrement impossible : '+e.message)}}
+async function del(c,id){delete D[c][id];render();try{db?await db.doc(P[c]+'/'+id).delete():persist()}catch(e){alert('Suppression impossible : '+e.message)}}
+const paid=a=>L('fin').filter(f=>f.type=='R'&&f.cat=='Cotisation'&&f.carte==a.num&&String(f.date).slice(0,4)==YEAR).reduce((s,f)=>s+f.montant,0);
+const ok=a=>paid(a)>=COT;
+const age=a=>a.naiss?Math.floor((Date.now()-new Date(a.naiss))/31557600000):null;
+const dev=()=>{try{return (localStorage.getItem('msp_dev')||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'')}catch(e){return ''}};
+const nextNum=()=>{const p='MSP-'+(dev()?dev()+'-':'');return p+String(Math.max(0,...L('adh').filter(a=>String(a.num).startsWith(p)).map(a=>+(String(a.num).match(/(\d+)$/)||[0,0])[1]))+1).padStart(4,'0')};
+function vills(){const m={};L('vil').forEach(v=>m[v.name]={...v,n:0});L('adh').forEach(a=>{if(a.village)(m[a.village]=m[a.village]||{name:a.village,n:0}).n++});return Object.values(m).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name))}
+const bar=(v,mx)=>`<div class="row" data-a="evil" data-id="${esc(slug(v.name))}" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(v.name)}</b><span>${v.n}${v.objectif?' / '+v.objectif:''} ${v.comite=='Oui'?'<span class="bd ok">Comité</span>':''}</span></div><div class="bar"><i style="width:${Math.min(100,100*v.n/(v.objectif||mx||1))}%"></i></div></div>`;
+const V={
+home(){const A=L('adh'),F=L('fin'),n=A.length,c=f=>A.filter(f).length,p=x=>n?Math.round(100*x/n)+' %':'–',s=t=>F.filter(f=>f.type==t).reduce((a,f)=>a+f.montant,0),r=s('R'),d=s('D'),W=vills(),mx=Math.max(1,...W.map(v=>v.objectif||v.n));
+const k=(b,t)=>`<div class="k"><b>${b}</b><span>${t}</span></div>`;
+return `<div class="g">${k(n,'Adhérents')}${k(p(c(a=>a.sexe=='F')),'Femmes')}${k(p(c(a=>{const g=age(a);return g!=null&&g<=YOUTH})),'Jeunes (≤ '+YOUTH+' ans)')}${k(c(ok)+' / '+n,'Cotisations '+YEAR+' à jour')}${k(FC(r),'Recettes')}${k(FC(d),'Dépenses')}${k(FC(r-d),'Solde')}${k(W.filter(v=>v.comite=='Oui').length+' / '+W.length,'Comités de village')}</div>
+<h2>Adhérents par village</h2>${W.length?W.slice(0,10).map(v=>bar(v,mx)).join(''):'<p class="mt">Ajoutez des adhérents ou des villages pour voir la progression.</p>'}
+<h2>À faire</h2><div class="row"><span>Cartes de membre à remettre</span><b>${c(a=>a.carte!='Oui')}</b></div><div class="row"><span>Fiches d’adhésion non signées</span><b>${c(a=>a.fiche!='Oui')}</b></div><div class="row"><span>Cotisations à relancer</span><button class="btn s" data-a="rel0">${c(a=>!ok(a))} › Relancer</button></div><div class="row"><span>Tâches en retard</span><b>${L('tac').filter(late).length}</b></div><div class="row"><span>Réunions sans PV signé</span><b>${L('reu').filter(r=>r.pv!='Oui').length}</b></div>${stats(A)}`},
+adh(){return `<div class="tb"><input id="q" type="search" placeholder="Rechercher (nom, N° carte, téléphone)" value="${esc(q)}"><button class="btn s" data-a="nadh">+ Adhérent</button></div><div class="tb"><select id="fv"><option value="">Tous les villages</option>${vills().map(v=>`<option${v.name==fv?' selected':''}>${esc(v.name)}</option>`).join('')}</select><select id="fs">${[['','Tous les états'],['ok','Cotisation à jour'],['ko','À cotiser'],['carte','Carte à remettre'],['fiche','Fiche non signée']].map(([a,b])=>`<option value="${a}"${a==fs?' selected':''}>${b}</option>`).join('')}</select></div><p class="mt" id="cnt"></p><div id="lst"></div>`},
+fin(){const F=L('fin').sort((a,b)=>String(b.date).localeCompare(String(a.date))),s=t=>F.filter(f=>f.type==t).reduce((a,f)=>a+f.montant,0);
+return `<div class="g"><div class="k"><b>${FC(s('R'))}</b><span>Recettes</span></div><div class="k"><b>${FC(s('D'))}</b><span>Dépenses</span></div></div><div class="tb" style="margin-top:10px"><button class="btn" data-a="nfin" data-id="R">+ Recette</button><button class="btn s" data-a="nfin" data-id="D">+ Dépense</button></div>${F.length?F.map(f=>`<div class="row" data-a="efin" data-id="${f.id}"><div><b>${esc(f.lib)}</b><small>${esc(f.date)} · ${esc(f.cat)}${f.carte?' · '+esc(f.carte):''}</small></div><b style="color:var(--${f.type=='R'?'ok':'ko'})">${f.type=='R'?'+':'−'}${FC(f.montant)}</b></div>`).join(''):'<p class="mt">Aucune opération enregistrée.</p>'}`},
+vil(){const W=vills(),mx=Math.max(1,...W.map(v=>v.objectif||v.n));return `<div class="tb"><button class="btn s" data-a="nvil">+ Village / hameau</button></div>${W.length?W.map(v=>bar(v,mx)).join(''):'<p class="mt">Aucun village. Ajoutez-en un, ou enregistrez un adhérent.</p>'}`},
+suivi(){return `<div class="sg">${[['vil','Villages'],['reu','Réunions'],['tac','Tâches'],['bur','Bureau']].map(([k,t])=>`<button class="btn${sub==k?'':' l'}" data-a="sub" data-id="${k}">${t}</button>`).join('')}</div>${V[sub]()}`},
+bur(){return FONC.map(f=>{const id=slug(f),b=D.bur[id];return `<div class="row" data-a="ebur" data-id="${esc(id)}"><div><b>${esc(f)}</b><small>${b?esc(b.nom)+(b.tel?' · '+esc(b.tel):'')+(b.village?' · '+esc(b.village):''):'Non pourvu'}</small></div><span class="bd ${b?'ok':'ko'}">${b?'Élu':'Vacant'}</span></div>`}).join('')},
+reu(){const R=L('reu').sort((a,b)=>String(b.date).localeCompare(String(a.date)));return `<div class="tb"><button class="btn s" data-a="nreu">+ Réunion</button></div>${R.length?R.map(r=>`<div class="row" data-a="ereu" data-id="${r.id}"><div><b>${esc(r.organe)}</b><small>${esc(r.date)} · ${esc(r.lieu)} · ${+r.part||0} présents (${+r.fem||0} femmes)</small>${r.notes?`<small>${esc(r.notes)}</small>`:''}</div><span class="bd ${r.pv=='Oui'?'ok':'ko'}">${r.pv=='Oui'?'PV signé':'PV manquant'}</span></div>`).join(''):'<p class="mt">Aucune réunion enregistrée.</p>'}`},
+tac(){const T=L('tac').sort((a,b)=>(a.statut=='Terminé')-(b.statut=='Terminé')||String(a.echeance||'9').localeCompare(String(b.echeance||'9')));return `<div class="tb"><button class="btn s" data-a="ntac">+ Tâche</button>${T.length?'':'<button class="btn" data-a="seed">Charger les tâches types</button>'}</div>${T.map(t=>`<div class="row" data-a="etac" data-id="${t.id}"><div><b>${esc(t.titre)}</b><small>${esc(t.axe)}${t.resp?' · '+esc(t.resp):''}${t.echeance?' · '+esc(t.echeance):''}</small></div>${t.statut=='Terminé'?'<span class="bd ok">Fait</span>':`<span class="bd ${late(t)?'ko':''}">${late(t)?'En retard':esc(t.statut||'À faire')}</span><button class="btn s" data-a="done" data-id="${t.id}">✔</button>`}</div>`).join('')}`},
+more(){return `<h2>Exporter (CSV pour Excel)</h2>${dls?`<div class="tb"><button class="btn" data-a="exa">Adhérents</button><button class="btn" data-a="exf">Finances</button></div>`:'<p class="mt">L’export n’est pas disponible dans cette vue.</p>'}<h2>Sauvegarde et regroupement</h2><div class="tb"><button class="btn" data-a="exj">Sauvegarder (JSON)</button><button class="btn s" data-a="imp">Importer</button></div><input id="imp" type="file" accept=".json,application/json" hidden><label>Code de cet appareil (évite les doublons de N° de carte : A, B, C…)<input id="dev" maxlength="3" value="${esc(dev())}"></label><p class="mt">Les données restent sur ce téléphone. Pour les regrouper, sauvegardez chaque téléphone puis importez tous les fichiers sur l’appareil central.</p><h2>Paramètres</h2><label>Cotisation annuelle (FCFA)<input id="cot" type="number" min="0" value="${COT}"></label><h2>Verrouillage</h2><div class="tb"><button class="btn" data-a="pin">Code PIN</button></div><p class="mt">Le code protège l’ouverture de l’application sur ce téléphone ; il ne chiffre pas les données. Faites une sauvegarde avant de l’activer.</p><h2>Règles appliquées</h2><p class="mt">Cotisation annuelle : ${FC(COT)} ; une cotisation est « à jour » si les versements de ${YEAR} atteignent ce montant. Le N° de carte (MSP-0001…) est attribué automatiquement. Les opérations financières liées à un N° de carte alimentent la cotisation du membre.</p><h2>Données personnelles</h2><p class="mt">${db?'Les données sont partagées et visibles uniquement par le propriétaire et les éditeurs de cette page.':'Mode « sur cet appareil » : les données restent dans ce navigateur et ne sont pas partagées.'} Ces informations sont sensibles : ne partagez pas le lien et exportez régulièrement une sauvegarde.</p>`}};
+function fill(){const t=q.toLowerCase(),A=L('adh').filter(a=>(!fv||a.village==fv)&&(!fs||(fs=='ok'?ok(a):fs=='ko'?!ok(a):fs=='carte'?a.carte!='Oui':a.fiche!='Oui'))&&(!t||[a.prenom,a.nom,a.num,a.tel,a.village].join(' ').toLowerCase().includes(t))).sort((a,b)=>String(b.num).localeCompare(String(a.num)));
+$('#cnt').textContent=A.length+' adhérent(s)';
+$('#lst').innerHTML=A.map(a=>`<div class="row" data-a="eadh" data-id="${a.id}"><div><b>${esc(a.prenom)} ${esc(a.nom)}</b><small>${esc(a.num)} · ${esc(a.village)}${a.tel?' · '+esc(a.tel):''}</small></div><span class="bd ${ok(a)?'ok':'ko'}">${ok(a)?'Cotisation ✓':'À cotiser'}</span></div>`).join('')||'<p class="mt">Aucun adhérent.</p>'}
+function render(){$('#st').textContent=mode;
+$('#nav').innerHTML=[['home','🏠','Accueil'],['adh','👥','Adhérents'],['fin','💰','Finances'],['suivi','🗂️','Suivi'],['more','⚙️','Plus']].map(([k,i,t])=>`<button data-a="tab" data-id="${k}"${tab==k?' class="on"':''}><i>${i}</i>${t}</button>`).join('');
+if(!settled){$('#app').innerHTML='<p class="mt">Chargement…</p>';return}
+if(tab=='adh'&&document.activeElement&&document.activeElement.id=='q'){fill();return}
+$('#app').innerHTML=V[tab]();if(tab=='adh')fill()}
+function form(title,fs,v,save,rm,ex){const d=$('#dlg');
+d.innerHTML=`<form><h3>${esc(title)}</h3>${fs.map(f=>`<label>${esc(f.l)}${f.t=='sel'?`<select name="${f.k}">${f.o.map(o=>{const[a,b]=[].concat(o);return `<option value="${esc(a)}"${a==(v[f.k]??f.d)?' selected':''}>${esc(b??a)}</option>`}).join('')}</select>`:`<input name="${f.k}" type="${f.t||'text'}" value="${esc(v[f.k]??f.d??'')}"${f.r?' required':''}${f.t=='number'?' min="0"':''}${f.dl?' list="vl"':''}>`}</label>`).join('')}<datalist id="vl">${vills().map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist><div class="ac"><button class="btn">Enregistrer</button><button type="button" class="btn l" data-x="c">Annuler</button>${rm?'<button type="button" class="btn d" data-x="r">Supprimer</button>':''}${(ex||[]).map((e,i)=>`<button type="button" class="btn s" data-x="e${i}">${esc(e[0])}</button>`).join('')}</div></form>`;
+const fm=d.querySelector('form');
+fm.onsubmit=e=>{e.preventDefault();save(Object.fromEntries(new FormData(fm)));d.close()};
+fm.onclick=e=>{const x=e.target.dataset.x;if(!x)return;if(x=='c')d.close();else if(x=='r'){if(e.target.dataset.s){rm();d.close()}else{e.target.dataset.s=1;e.target.textContent='Confirmer la suppression'}}else{d.close();ex[+x.slice(1)][1]()}};
+d.showModal()}
+const YN=['Non','Oui'];
+function adhForm(id){const a=id?D.adh[id]:{};form(id?'Modifier l’adhérent':'Nouvel adhérent',[{k:'prenom',l:'Prénom',r:1},{k:'nom',l:'Nom',r:1},{k:'sexe',l:'Sexe',t:'sel',o:['F','M']},{k:'naiss',l:'Date de naissance',t:'date'},{k:'village',l:'Village / hameau',dl:1,r:1},{k:'tel',l:'Téléphone',t:'tel'},{k:'prof',l:'Profession'},{k:'cat',l:'Catégorie',t:'sel',o:['Actif','Fondateur','Honneur']},{k:'statut',l:'Statut',t:'sel',o:['Actif','Suspendu','Radié','Démissionnaire']},{k:'fiche',l:'Fiche signée',t:'sel',o:YN},{k:'carte',l:'Carte remise',t:'sel',o:YN}],a,
+o=>put('adh',id||uid(),{...a,...o,num:a.num||nextNum(),date:a.date||today()}),id&&(()=>del('adh',id)),
+id?[['Encaisser la cotisation',()=>finForm(null,{type:'R',cat:'Cotisation',lib:'Cotisation '+YEAR+' – '+a.prenom+' '+a.nom,montant:COT,carte:a.num})],['Carte de membre',()=>carte(a)],...(tel(a)?[['Appeler',()=>{location.href='tel:+'+tel(a)}],['WhatsApp',()=>{window.open('https://wa.me/'+tel(a))}]]:[])]:[])}
+function finForm(id,pre){const f=id?D.fin[id]:(pre||{});form(id?'Modifier l’opération':'Nouvelle opération',[{k:'date',l:'Date',t:'date',d:today(),r:1},{k:'type',l:'Type',t:'sel',o:[['R','Recette'],['D','Dépense']]},{k:'cat',l:'Catégorie',t:'sel',o:CATS},{k:'lib',l:'Libellé',r:1},{k:'montant',l:'Montant (FCFA)',t:'number',r:1},{k:'carte',l:'N° de carte (si cotisation)'}],f,
+o=>put('fin',id||uid(),{...f,...o,montant:+o.montant}),id&&(()=>del('fin',id)))}
+function vilForm(id){const x=vills().find(v=>slug(v.name)==id)||{};form(id?'Modifier le village':'Nouveau village / hameau',[{k:'name',l:'Nom',r:1},{k:'resp',l:'Responsable du comité'},{k:'objectif',l:'Objectif d’adhérents',t:'number'},{k:'comite',l:'Comité créé',t:'sel',o:YN}],x,
+o=>put('vil',slug(o.name),{name:o.name.trim(),resp:o.resp,objectif:+o.objectif||0,comite:o.comite}),id&&D.vil[id]&&(()=>del('vil',id)))}
+const late=t=>t.statut!='Terminé'&&t.echeance&&t.echeance<today();
+const tel=a=>{const d=String(a.tel||'').replace(/\D/g,'');return d.length==9?'221'+d:d};
+const TYPES=[['Tenir l’Assemblée Générale Constitutive','Formalités'],['Finaliser statuts, règlement intérieur et charte éthique','Formalités'],['Imprimer les textes (2 statuts, 4 PV, 4 listes de fondateurs)','Formalités'],['Rédiger la demande au Ministre de l’Intérieur','Formalités'],['Légaliser les CNI et obtenir les casiers judiciaires de 3 dirigeants','Formalités'],['Déposer le dossier à la Préfecture de Louga','Formalités'],['Retirer le récépissé de reconnaissance','Formalités'],['Ouvrir le compte du Mouvement','Finances'],['Installer la Coordination communale','Organisation'],['Créer les comités de village','Organisation'],['Former les responsables de village à l’enrôlement','Organisation'],['Première tournée de sensibilisation','Mobilisation']];
+const stats=A=>{const n=A.length,bd=[['18–25',18,25],['26–35',26,35],['36–50',36,50],['51 et +',51,200]].map(([l,a,b])=>[l,A.filter(x=>{const g=age(x);return g!=null&&g>=a&&g<=b}).length]),mo={};A.forEach(x=>{const k=String(x.date||'').slice(0,7);if(k)mo[k]=(mo[k]||0)+1});const ms=Object.entries(mo).sort().slice(-6),mx=Math.max(1,...ms.map(z=>z[1]));
+const row=(l,v,m)=>`<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(l)}</span><b>${v}</b></div><div class="bar"><i style="width:${100*v/m}%"></i></div></div>`;
+return `<h2>Répartition par âge</h2>${bd.map(([l,v])=>row(l,v,Math.max(1,n))).join('')}<h2>Adhésions par mois</h2>${ms.length?ms.map(([l,v])=>row(l,v,mx)).join(''):'<p class="mt">Pas encore de données.</p>'}`};
+function reuForm(id){const r=id?D.reu[id]:{};form(id?'Modifier la réunion':'Nouvelle réunion',[{k:'date',l:'Date',t:'date',d:today(),r:1},{k:'organe',l:'Organe',t:'sel',o:['Bureau Exécutif','Coordination communale','Comité de village','Commission','Congrès / AG']},{k:'lieu',l:'Lieu / village'},{k:'part',l:'Participants',t:'number'},{k:'fem',l:'dont femmes',t:'number'},{k:'notes',l:'Décisions principales'},{k:'pv',l:'PV signé',t:'sel',o:YN}],r,o=>put('reu',id||uid(),{...r,...o}),id&&(()=>del('reu',id)))}
+function tacForm(id){const t=id?D.tac[id]:{};form(id?'Modifier la tâche':'Nouvelle tâche',[{k:'titre',l:'Tâche',r:1},{k:'axe',l:'Axe',t:'sel',o:['Formalités','Organisation','Communication','Mobilisation','Finances','Programme']},{k:'resp',l:'Responsable'},{k:'echeance',l:'Échéance',t:'date'},{k:'statut',l:'Statut',t:'sel',o:['À faire','En cours','Terminé','Bloqué']}],t,o=>put('tac',id||uid(),{...t,...o}),id&&(()=>del('tac',id)))}
+function carte(a){const c=document.createElement('canvas');c.width=856;c.height=540;const x=c.getContext('2d'),im=new Image();
+im.onload=()=>{x.fillStyle='#fff';x.fillRect(0,0,856,540);x.fillStyle='#0D3B1E';x.fillRect(0,0,856,130);x.fillStyle='#D4A017';x.fillRect(0,130,856,10);x.drawImage(im,24,17,96,96);
+x.fillStyle='#fff';x.font='bold 44px Arial';x.fillText('SOLIDARITÉ & PROGRÈS',145,68);x.fillStyle='#D4A017';x.font='italic 25px Arial';x.fillText('Carte de membre · Unis pour bâtir demain',145,106);
+x.fillStyle='#0D3B1E';x.font='bold 48px Arial';x.fillText((a.prenom+' '+a.nom).slice(0,26),40,250);x.fillStyle='#444';x.font='30px Arial';
+x.fillText('N° : '+a.num,40,320);x.fillText('Village : '+(a.village||''),40,370);x.fillText('Adhésion : '+(a.date||''),40,420);x.fillStyle='#8A0F06';x.fillRect(0,500,856,40);
+const q=qr(a.num);if(q){const z=8,ox=616,oy=280;x.fillStyle='#fff';x.fillRect(ox-24,oy-24,z*21+48,z*21+48);x.fillStyle='#000';q.forEach((rw,yy)=>rw.forEach((v,xx)=>{if(v)x.fillRect(ox+xx*z,oy+yy*z,z,z)}))}
+c.toBlob(b=>save('carte_'+a.num+'.png',b,'image/png'))};im.src='icon-192.png'}
+const hh=async v=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('msp'+v)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function lock(){let p=null;try{p=localStorage.getItem('msp_pin')}catch(e){}if(!p)return;const d=$('#dlg');d.innerHTML='<form><h3>Code PIN</h3><label>Entrez votre code<input name="p" type="password" inputmode="numeric" required></label><p class="mt" id="pe"></p><div class="ac"><button class="btn">Ouvrir</button></div></form>';d.oncancel=e=>e.preventDefault();const fm=d.querySelector('form');fm.onsubmit=async e=>{e.preventDefault();if(await hh(new FormData(fm).get('p'))==p){d.oncancel=null;d.close()}else $('#pe').textContent='Code incorrect.'};d.showModal()}
+function setPin(){form('Code PIN',[{k:'p',l:'Nouveau code (4 à 6 chiffres). Laissez vide pour retirer le code.',t:'password'}],{},async o=>{try{if(!o.p)localStorage.removeItem('msp_pin');else if(/^\d{4,6}$/.test(o.p))localStorage.setItem('msp_pin',await hh(o.p));else alert('Le code doit contenir 4 à 6 chiffres.')}catch(e){alert('Code PIN indisponible sur cet appareil.')}})}
+const FONC=['Président','Premier Vice-président','Deuxième Vice-président','Secrétaire Général','Secrétaire Général Adjoint','Trésorier Général','Trésorier Général Adjoint','Secrétaire à l’Organisation et aux Adhésions','Secrétaire à la Communication et à l’Information','Secrétaire aux Affaires Féminines','Secrétaire à la Jeunesse','Secrétaire aux Affaires Sociales et à la Solidarité','Comité de Contrôle – membre 1','Comité de Contrôle – membre 2','Comité de Contrôle – membre 3','Coordonnateur communal'];
+function burForm(id){const f=FONC.find(x=>slug(x)==id),b=D.bur[id]||{};form(f,[{k:'nom',l:'Prénom et nom',r:1},{k:'tel',l:'Téléphone',t:'tel'},{k:'village',l:'Village',dl:1},{k:'date',l:'Date d’élection',t:'date'}],b,o=>put('bur',id,{...b,...o,fonction:f}),D.bur[id]&&(()=>del('bur',id)),b.tel?[['Appeler',()=>{location.href='tel:+'+tel(b)}],['WhatsApp',()=>window.open('https://wa.me/'+tel(b))]]:[])}
+const msg=a=>encodeURIComponent('Bonjour '+a.prenom+', votre cotisation '+YEAR+' au MSP ('+FC(COT)+') n’est pas encore réglée. Merci de la régler auprès de votre responsable. Unis pour bâtir demain !');
+function relance(id){const a=D.adh[id];window.open('https://wa.me/'+tel(a)+'?text='+msg(a));put('adh',id,{...a,relance:today()});relances()}
+function relances(){const A=L('adh').filter(a=>!ok(a)),T=A.filter(a=>tel(a)),d=$('#dlg');d.innerHTML=`<form><h3>Cotisations à relancer</h3><p class="mt">${T.length} membre(s) à relancer${A.length-T.length?' ; '+(A.length-T.length)+' sans téléphone':''}. Touchez WhatsApp : le message est prérempli, vous l’envoyez vous-même.</p>${T.map(a=>`<div class="row"><div><b>${esc(a.prenom)} ${esc(a.nom)}</b><small>${a.relance?'Relancé le '+esc(a.relance):'Jamais relancé'}</small></div><button type="button" class="btn s" data-a="rel" data-id="${a.id}">WhatsApp</button></div>`).join('')}<div class="ac"><button type="button" class="btn l" data-x="c">Fermer</button></div></form>`;d.querySelector('[data-x]').onclick=()=>d.close();if(!d.open)d.showModal()}
+function qr(text){const b=[...new TextEncoder().encode(text)];if(b.length>17)return null;const bits=[],push=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push(v>>i&1)};push(4,4);push(b.length,8);b.forEach(v=>push(v,8));push(0,Math.min(4,152-bits.length));while(bits.length%8)bits.push(0);
+const d=[];for(let i=0;i<bits.length;i+=8)d.push(parseInt(bits.slice(i,i+8).join(''),2));for(let p=0xEC;d.length<19;p^=0xFD)d.push(p);
+const E=[],Lg=[];let x=1;for(let i=0;i<255;i++){E[i]=x;Lg[x]=i;x<<=1;if(x>255)x^=0x11d}const mul=(a,c)=>a&&c?E[(Lg[a]+Lg[c])%255]:0;
+let g=[1];for(let i=0;i<7;i++){const n=Array(g.length+1).fill(0);g.forEach((c,j)=>{n[j]^=c;n[j+1]^=mul(c,E[i])});g=n}
+let rs=Array(7).fill(0);d.forEach(c=>{const f=c^rs[0];rs.shift();rs.push(0);g.slice(1).forEach((gc,j)=>{rs[j]^=mul(gc,f)})});const cw=d.concat(rs),N=21,M=[...Array(N)].map(()=>Array(N).fill(0)),F=[...Array(N)].map(()=>Array(N).fill(false));
+const set=(px,py,v)=>{M[py][px]=v?1:0;F[py][px]=true};for(let i=0;i<N;i++){set(6,i,i%2==0);set(i,6,i%2==0)}
+[[3,3],[N-4,3],[3,N-4]].forEach(([cx,cy])=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const xx=cx+dx,yy=cy+dy;if(xx>=0&&xx<N&&yy>=0&&yy<N){const k=Math.max(Math.abs(dx),Math.abs(dy));set(xx,yy,k!=2&&k!=4)}}});
+let rem=8<<10;for(let i=14;i>=10;i--)if(rem>>i&1)rem^=0x537<<(i-10);const fb=((8<<10)|rem)^0x5412,gb=i=>(fb>>i)&1;
+for(let i=0;i<=5;i++)set(8,i,gb(i));set(8,7,gb(6));set(8,8,gb(7));set(7,8,gb(8));for(let i=9;i<15;i++)set(14-i,8,gb(i));for(let i=0;i<8;i++)set(N-1-i,8,gb(i));for(let i=8;i<15;i++)set(8,N-15+i,gb(i));set(8,N-8,true);
+let k=0;for(let cr=N-1;cr>=1;cr-=2){if(cr==6)cr=5;for(let v=0;v<N;v++)for(let j=0;j<2;j++){const px=cr-j,py=((cr+1)&2)==0?N-1-v:v;if(!F[py][px]&&k<cw.length*8){M[py][px]=(cw[k>>3]>>(7-(k&7)))&1;k++}}}
+for(let py=0;py<N;py++)for(let px=0;px<N;px++)if(!F[py][px]&&(px+py)%2==0)M[py][px]^=1;return M}
+const csv=(h,rows)=>'\ufeff'+[h,...rows].map(r=>r.map(c=>{let s=String(c==null?'':c);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
+const save=(n,d,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:t||'text/csv;charset=utf-8'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)};
+const act={tab:t=>{tab=t;render()},sub:v=>{sub=v;render()},nreu:()=>reuForm(),ereu:reuForm,ntac:()=>tacForm(),etac:tacForm,done:id=>put('tac',id,{...D.tac[id],statut:'Terminé'}),seed:()=>TYPES.forEach(([titre,axe])=>put('tac',uid(),{titre,axe,statut:'À faire'})),pin:()=>setPin(),ebur:burForm,rel0:()=>relances(),rel:relance,nadh:()=>adhForm(),eadh:adhForm,nfin:t=>finForm(null,{type:t}),efin:id=>finForm(id),nvil:()=>vilForm(),evil:vilForm,
+exj:()=>save('MSP_sauvegarde_'+today()+'.json',JSON.stringify(D),'application/json'),imp:()=>$('#imp').click(),
+exa:()=>save('adherents_MSP.csv',csv(['N° carte','Prénom','Nom','Sexe','Naissance','Village','Téléphone','Profession','Catégorie','Statut','Fiche signée','Carte remise','Cotisation à jour'],L('adh').map(a=>[a.num,a.prenom,a.nom,a.sexe,a.naiss,a.village,a.tel,a.prof,a.cat,a.statut,a.fiche,a.carte,ok(a)?'Oui':'Non']))),
+exf:()=>save('finances_MSP.csv',csv(['Date','Type','Catégorie','Libellé','Montant','N° carte'],L('fin').map(f=>[f.date,f.type=='R'?'Recette':'Dépense',f.cat,f.lib,f.montant,f.carte])))};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&act[t.dataset.a])act[t.dataset.a](t.dataset.id)});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;fill()}});
+document.addEventListener('change',e=>{if(e.target.id=='fv'){fv=e.target.value;fill()}if(e.target.id=='fs'){fs=e.target.value;fill()}});
+render();
+try{const s=JSON.parse(localStorage.getItem('msp')||'{}');for(const c in D)D[c]=s[c]||{}}catch(e){}
+settled=true;dls=true;mode='Hors ligne';render();lock();
+document.addEventListener('change',e=>{
+if(e.target.id=='dev'){try{localStorage.setItem('msp_dev',e.target.value)}catch(x){}}
+if(e.target.id=='cot'){COT=+e.target.value||1000;try{localStorage.setItem('msp_cot',COT)}catch(x){}render()}
+if(e.target.id=='imp'&&e.target.files[0])e.target.files[0].text().then(t=>{try{const s=JSON.parse(t);let n=0;for(const c in D)for(const[k,o]of Object.entries(s[c]||{})){if(c=='fin')o.montant=+o.montant||0;D[c][k]=o;n++}persist();render();alert(n+' éléments importés.')}catch(x){alert('Fichier non valide.')}})});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
